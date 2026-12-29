@@ -1,4 +1,4 @@
-# CPJ Native — Electron shell (Path A)
+# CPJ Native — Electron shell
 
 Shell desktop em Electron em volta do client Yukon original da Club Penguin Journey.
 Source do client: [carloscardoso-prog/cpj-yukon](https://github.com/carloscardoso-prog/cpj-yukon).
