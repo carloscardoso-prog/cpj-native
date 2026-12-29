@@ -1,6 +1,7 @@
 # CPJ Native — Electron shell (Path A)
 
 Shell desktop em Electron em volta do client Yukon original da Club Penguin Journey.
+Source do client: [carloscardoso-prog/cpj-yukon](https://github.com/carloscardoso-prog/cpj-yukon).
 O client não é reconstruído: o app carrega a origem live `https://play.cpjourney.net/`
 no Chromium do Electron, esconde o chrome do site via CSS injetado e dirige o
 fluxo de login do próprio client via patches no renderer.
@@ -21,7 +22,7 @@ npm run build    # electron-builder --win portable
 Gera `dist\CPJ-Native-<versão>-portable.exe` — um único executável, sem instalar
 Node/nada. Copia o exe pra qualquer pasta e roda.
 
-## Credenciais e secret (NÃO commitar)
+## Credenciais e secret
 
 - `cpj-credentials.json` (raiz do repo em dev, **ao lado do exe** no build):
   ```json
