@@ -58,6 +58,8 @@ const SHELL_CSS = `
   #game canvas { width: 100% !important; height: 100% !important; margin: 0 !important; }
   /* Mouse nativo escondido — o bridge desenha um cursor customizado. */
   * { cursor: none !important; }
+  /* Inputs do login/chat com respiro interno, respeitando a caixa. */
+  #page input { padding: 6px 10px !important; }
 `;
 
 const LOG_FILE = path.join(process.env.TEMP || '.', 'cpj-page.log');
