@@ -37,9 +37,12 @@ window.cpjNative = {
 };
 
 // Patches (auto-login etc.) run in the page world so they can reach Phaser.
+// CPJ_NO_AUTOLOGIN=1 leaves the client parked on the Login scene.
 require('../patches/ws-sniffer');
-require('../patches/autologin');
-require('../patches/direct-launch');
+if (!process.env.CPJ_NO_AUTOLOGIN) {
+  require('../patches/autologin');
+  require('../patches/direct-launch');
+}
 
 // InputSystem: gamepad adapter -> mapper -> client bridge.
 require('../input');

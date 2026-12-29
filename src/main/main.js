@@ -58,8 +58,9 @@ const SHELL_CSS = `
   #game canvas { width: 100% !important; height: 100% !important; margin: 0 !important; }
   /* Mouse nativo escondido — o bridge desenha um cursor customizado. */
   * { cursor: none !important; }
-  /* Inputs do login/chat com respiro interno, respeitando a caixa. */
-  #page input { padding: 6px 10px !important; }
+  /* Inputs do client (login/chat): a caixa branca começa ~40px à direita da
+     borda esquerda do input DOM, então o texto precisa desse recuo. */
+  input { padding: 6px 10px 6px 46px !important; }
 `;
 
 const LOG_FILE = path.join(process.env.TEMP || '.', 'cpj-page.log');
@@ -161,7 +162,7 @@ if (!gotLock) {
       setTimeout(async () => {
         try {
           const dbg = await mainWindow.webContents.executeJavaScript(
-            `JSON.stringify({ webfont: typeof window.WebFont, phaser: typeof window.Phaser, ls: Object.fromEntries(Object.entries(localStorage)), scripts: Array.from(document.scripts).map(s => s.src).filter(Boolean) })`
+            `JSON.stringify({ inputs: Array.from(document.querySelectorAll('input, iframe')).map(i => { const r = i.getBoundingClientRect(); return { tag: i.tagName, id: i.id, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), src: i.src || '' }; }).filter(i => i.w > 0), webfont: typeof window.WebFont, phaser: typeof window.Phaser, ls: Object.fromEntries(Object.entries(localStorage)), scripts: Array.from(document.scripts).map(s => s.src).filter(Boolean) })`
           );
           console.log('[cpj-native] debug:', dbg);
         } catch (err) {
@@ -173,6 +174,52 @@ if (!gotLock) {
             console.log('[cpj-native] selftest:', st);
           } catch (err) {
             console.error('[cpj-native] selftest failed:', err.message);
+          }
+        }
+        // With CPJ_NO_AUTOLOGIN the client sits on the Start scene; click the
+        // "Login" button so the screenshot shows the login form.
+        if (process.env.CPJ_NO_AUTOLOGIN) {
+          try {
+            await mainWindow.webContents.executeJavaScript(`(() => {
+              const c = document.querySelector('canvas');
+              const r = c.getBoundingClientRect();
+              const x = r.x + (909 / 1504) * r.width, y = r.y + (784 / 895) * r.height;
+              const opts = { clientX: x, clientY: y, bubbles: true };
+              c.dispatchEvent(new MouseEvent('mousemove', opts));
+              c.dispatchEvent(new MouseEvent('mousedown', opts));
+              c.dispatchEvent(new MouseEvent('mouseup', opts));
+              return 'clicked login';
+            })()`);
+            await new Promise(r => setTimeout(r, 5000));
+            const focusRes = await mainWindow.webContents.executeJavaScript(`(() => {
+              const el = Array.from(document.querySelectorAll('input')).find(i => i.getBoundingClientRect().width > 0 && i.type === 'text');
+              if (!el) return 'no input';
+              el.focus();
+              return 'focused';
+            })()`);
+            console.log('[cpj-native] login input:', focusRes);
+            mainWindow.webContents.insertText('SteamDeck');
+            const valRes = await mainWindow.webContents.executeJavaScript(`(() => {
+              const el = document.activeElement;
+              return el ? el.tagName + ':' + JSON.stringify(el.value) : 'no active';
+            })()`);
+            console.log('[cpj-native] after insert:', valRes);
+            const stRes = await mainWindow.webContents.executeJavaScript(`(() => {
+              const el = document.activeElement;
+              const r = el.getBoundingClientRect();
+              const cs = getComputedStyle(el);
+              return JSON.stringify({ rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], color: cs.color, fs: cs.fontSize, pad: cs.padding, transform: cs.transform, visible: cs.visibility, opacity: cs.opacity, display: cs.display });
+            })()`);
+            console.log('[cpj-native] input styles:', stRes);
+            const htmlRes = await mainWindow.webContents.executeJavaScript(`(() => {
+              let n = document.activeElement; const chain = [];
+              while (n && n !== document.body) { const cs = getComputedStyle(n); chain.push({ tag: n.tagName, id: n.id, cls: (n.className||'').toString().slice(0,40), z: cs.zIndex, pos: cs.position, vis: cs.visibility, op: cs.opacity, tr: cs.transform.slice(0,60) }); n = n.parentElement; }
+              return JSON.stringify(chain);
+            })()`);
+            console.log('[cpj-native] dom chain:', htmlRes);
+            await new Promise(r => setTimeout(r, 800));
+          } catch (err) {
+            console.error('[cpj-native] login click failed:', err.message);
           }
         }
         try {
