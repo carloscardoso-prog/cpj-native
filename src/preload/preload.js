@@ -6,9 +6,12 @@ const path = require('path');
 // localStorage['secret']. A fresh Electron profile generates a random one and
 // the server rejects it as "Incorrect password". Reuse the secret the account
 // was bound with (same file the Rust PoC uses).
+// Renderer não tem `app` do electron; detecta o build empacotado pelo asar
+// e resolve secret.txt ao lado do exe (portable do electron-builder).
+const exeDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath);
 const SECRET_PATH = process.env.CPJ_SECRET
-  || (require('electron').app.isPackaged
-    ? path.join(path.dirname(require('electron').app.getPath('exe')), 'secret.txt')
+  || (__dirname.includes('app.asar')
+    ? path.join(exeDir, 'secret.txt')
     : path.join(__dirname, '..', '..', '..', 'cpj-native', 'secret.txt'));
 try {
   const secret = fs.readFileSync(SECRET_PATH, 'utf8').trim();
