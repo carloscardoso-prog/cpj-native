@@ -31,9 +31,10 @@ Node/nada. Copia o exe pra qualquer pasta e roda.
   O campo `server` escolhe em qual servidor o auto-login entra (ex: `Zipline`);
   se não existir, cai no Zipline e depois na primeira row da lista.
   Use `cpj-credentials.example.json` como modelo.
-- `secret.txt` (device secret vinculado pela conta no servidor; em dev vem de
-  `..\cpj-native\secret.txt`, no build vem **ao lado do exe**). Sem ele o
-  servidor rejeita o login ("Incorrect password").
+- `secret.txt` (device secret vinculado pela conta no servidor). **Gerado
+  automaticamente** na primeira execução e salvo ao lado do exe — não precisa
+  fazer nada. Em dev, se `..\cpj-native\secret.txt` existir ele é reaproveitado
+  (conta já vinculada a ele).
 - Override via env: `CPJ_CREDENTIALS`, `CPJ_SECRET`.
 
 ## Menu

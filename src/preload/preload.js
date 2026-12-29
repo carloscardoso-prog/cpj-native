@@ -2,10 +2,11 @@ const { ipcRenderer } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-// The server binds the account to a device secret stored by the client in
-// localStorage['secret']. A fresh Electron profile generates a random one and
-// the server rejects it as "Incorrect password". Reuse the secret the account
-// was bound with (same file the Rust PoC uses).
+// Device secret: the server binds the account to the secret sent on the FIRST
+// login and requires the same one afterwards. If no secret.txt exists next to
+// the exe, we generate a random 32-char one (like the Rust PoC) and persist it
+// — zero setup for the end user. An existing file (account already bound) is
+// reused as-is.
 // Renderer não tem `app` do electron; detecta o build empacotado pelo asar
 // e resolve secret.txt ao lado do exe (portable do electron-builder).
 const exeDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath);
@@ -13,12 +14,28 @@ const SECRET_PATH = process.env.CPJ_SECRET
   || (__dirname.includes('app.asar')
     ? path.join(exeDir, 'secret.txt')
     : path.join(__dirname, '..', '..', '..', 'cpj-native', 'secret.txt'));
+
+function genSecret(n = 32) {
+  const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = require('crypto').randomBytes(n);
+  let out = '';
+  for (let i = 0; i < n; i++) out += CH[bytes[i] % 62];
+  return out;
+}
+
 try {
-  const secret = fs.readFileSync(SECRET_PATH, 'utf8').trim();
+  let secret = '';
+  try {
+    secret = fs.readFileSync(SECRET_PATH, 'utf8').trim();
+  } catch {
+    // First run: create the secret next to the exe so it survives restarts.
+    secret = genSecret();
+    try { fs.writeFileSync(SECRET_PATH, secret); } catch { /* read-only dir */ }
+  }
   if (secret && localStorage.getItem('secret') !== secret) {
     localStorage.setItem('secret', secret);
   }
-} catch { /* secret.txt optional */ }
+} catch { /* secret best-effort */ }
 
 // Cursor custom do usuário (arquivo .cur) como data URL, usável em CSS/DOM
 // a partir de uma página https.
