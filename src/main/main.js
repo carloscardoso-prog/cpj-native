@@ -14,6 +14,9 @@ const CRED_CANDIDATES = [
   process.env.PORTABLE_EXECUTABLE_DIR && require('path').join(process.env.PORTABLE_EXECUTABLE_DIR, 'cpj-credentials.json'),
   app.isPackaged && require('path').join(require('path').dirname(app.getPath('exe')), 'cpj-credentials.json'),
   app.isPackaged && require('path').join(require('path').dirname(app.getPath('exe')), '..', 'cpj-credentials.json'),
+  // Some users edit the bundled example file in place — accept it too.
+  process.env.PORTABLE_EXECUTABLE_DIR && require('path').join(process.env.PORTABLE_EXECUTABLE_DIR, 'cpj-credentials.example.json'),
+  app.isPackaged && require('path').join(require('path').dirname(app.getPath('exe')), 'cpj-credentials.example.json'),
   !app.isPackaged && require('path').join(__dirname, '..', '..', '..', 'cpj-credentials.json'),
 ].filter(Boolean);
 const CREDENTIALS_PATH = CRED_CANDIDATES.find((p) => { try { fs.accessSync(p); return true; } catch (e) { return false; } })
@@ -76,7 +79,15 @@ function pageLog(line) {
 
 function readCredentials() {
   try {
-    return JSON.parse(fs.readFileSync(CREDENTIALS_PATH, 'utf8'));
+    // Strip UTF-8 BOM — Notepad-saved JSON files start with one and
+    // JSON.parse chokes on it, silently killing autologin.
+    const raw = fs.readFileSync(CREDENTIALS_PATH, 'utf8').replace(/^\uFEFF/, '');
+    const creds = JSON.parse(raw);
+    try {
+      fs.appendFileSync(require('path').join(require('os').tmpdir(), 'cpj-main.log'),
+        new Date().toISOString() + ' credentials loaded from ' + CREDENTIALS_PATH + '\n');
+    } catch { /* ignore */ }
+    return creds;
   } catch (err) {
     const msg = '[cpj-native] credentials unavailable: ' + err.message + ' (looked in: ' + CREDENTIALS_PATH + ')';
     console.error(msg);
