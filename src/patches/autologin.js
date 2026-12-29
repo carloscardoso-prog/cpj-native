@@ -151,8 +151,12 @@
               'names=', JSON.stringify(rows.map((r) => r.name && r.name.text)),
               'activeScenes=', JSON.stringify(mgr.getScenes(true).filter((s) => s.scene.isActive()).map((s) => s.scene.key)));
           }
-          // Prefer Zipline (user pick); fall back to the first row.
-          const row = rows.find((r) => r.name && r.name.text === 'Zipline') || rows[0];
+          // Prefer the server named in cpj-credentials.json ("server" field);
+          // fall back to Zipline, then the first row.
+          const want = (creds.server || 'Zipline').toLowerCase();
+          const row = rows.find((r) => r.name && r.name.text.toLowerCase() === want)
+            || rows.find((r) => r.name && r.name.text === 'Zipline')
+            || rows[0];
           if (row && !serverClickedAt) {
             serverClickedAt = Date.now();
             log('server row clicked:', row.name && row.name.text);

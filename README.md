@@ -26,8 +26,10 @@ Node/nada. Copia o exe pra qualquer pasta e roda.
 
 - `cpj-credentials.json` (raiz do repo em dev, **ao lado do exe** no build):
   ```json
-  { "username": "...", "password": "...", "base": "https://play.cpjourney.net" }
+  { "username": "...", "password": "...", "server": "Zipline", "base": "https://play.cpjourney.net" }
   ```
+  O campo `server` escolhe em qual servidor o auto-login entra (ex: `Zipline`);
+  se não existir, cai no Zipline e depois na primeira row da lista.
   Use `cpj-credentials.example.json` como modelo.
 - `secret.txt` (device secret vinculado pela conta no servidor; em dev vem de
   `..\cpj-native\secret.txt`, no build vem **ao lado do exe**). Sem ele o
