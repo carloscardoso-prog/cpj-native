@@ -6,12 +6,18 @@ const config = require('./config');
 
 const LIVE_URL = 'https://play.cpjourney.net/';
 
-// Credentials live outside the app dir. Packaged builds look next to the exe;
-// dev runs use the repo root. Never logged, never committed.
-const CREDENTIALS_PATH = process.env.CPJ_CREDENTIALS
-  || (app.isPackaged
-    ? path.join(path.dirname(app.getPath('exe')), 'cpj-credentials.json')
-    : path.join(__dirname, '..', '..', '..', 'cpj-credentials.json'));
+// Credentials live outside the app dir. Packaged builds look next to the exe
+// (and in the portable's real dir); dev runs use the repo root.
+// Never logged, never committed.
+const CRED_CANDIDATES = [
+  process.env.CPJ_CREDENTIALS,
+  process.env.PORTABLE_EXECUTABLE_DIR && require('path').join(process.env.PORTABLE_EXECUTABLE_DIR, 'cpj-credentials.json'),
+  app.isPackaged && require('path').join(require('path').dirname(app.getPath('exe')), 'cpj-credentials.json'),
+  app.isPackaged && require('path').join(require('path').dirname(app.getPath('exe')), '..', 'cpj-credentials.json'),
+  !app.isPackaged && require('path').join(__dirname, '..', '..', '..', 'cpj-credentials.json'),
+].filter(Boolean);
+const CREDENTIALS_PATH = CRED_CANDIDATES.find((p) => { try { fs.accessSync(p); return true; } catch (e) { return false; } })
+  || CRED_CANDIDATES[0];
 
 const GITHUB_URL = 'https://github.com/carloscardoso-prog';
 
@@ -72,7 +78,12 @@ function readCredentials() {
   try {
     return JSON.parse(fs.readFileSync(CREDENTIALS_PATH, 'utf8'));
   } catch (err) {
-    console.error('[cpj-native] credentials unavailable:', err.message);
+    const msg = '[cpj-native] credentials unavailable: ' + err.message + ' (looked in: ' + CREDENTIALS_PATH + ')';
+    console.error(msg);
+    try {
+      fs.appendFileSync(require('path').join(require('os').tmpdir(), 'cpj-main.log'),
+        new Date().toISOString() + ' ' + msg + '\n');
+    } catch (e) { /* ignore */ }
     return null;
   }
 }
